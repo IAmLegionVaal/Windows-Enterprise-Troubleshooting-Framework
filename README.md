@@ -49,3 +49,9 @@ Guided repairs require confirmation unless force is explicitly selected. The fra
 ## Author
 
 Dewald Pretorius — L2 IT Support Engineer
+
+## Active Directory client diagnostics
+
+Select menu option 8 or run Diagnostic mode with -RunAll. The read-only module collects AD domain membership, DC locator DNS records, nltest discovery, member-computer secure channel state and Netlogon status. Workgroup devices and the DC-specific secure-channel test are explicitly skipped. No automatic repair, RSAT dependency, or external module installation is performed.
+
+For server-side advanced diagnostics use the [AD Health Check Toolkit](https://github.com/IAmLegionVaal/Active-Directory-Health-Check-Toolkit). Design inspiration: [ADEssentials](https://github.com/EvotecIT/ADEssentials); no upstream code is included. Treat case reports as sensitive. Validate on a domain-joined member, a workgroup endpoint and a domain controller before production use.

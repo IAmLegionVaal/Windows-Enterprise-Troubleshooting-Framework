@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $modulePath = Join-Path $scriptRoot 'modules'
 
-foreach ($module in 'Reporting','SystemHealth','NetworkDiagnostics','WindowsUpdate') {
+foreach ($module in 'Reporting','SystemHealth','NetworkDiagnostics','WindowsUpdate','ActiveDirectoryDiagnostics') {
     Import-Module (Join-Path $modulePath "$module.psm1") -Force -ErrorAction Stop
 }
 
@@ -94,6 +94,21 @@ function Invoke-EventWorkflow {
     }
 }
 
+function Invoke-ADClientWorkflow {
+    Write-CaseLog -Context $context -Message 'Running Active Directory client diagnostics.'
+    try {
+        $data = @(Get-ADClientDiagnostic)
+        Export-CaseData -Context $context -Name 'ad_client_diagnostics' -Data $data
+        if (@($data | Where-Object Status -eq 'Error').Count -gt 0) {
+            Write-CaseLog -Context $context -Message 'AD client diagnostics returned errors; review collected evidence.' -Level ERROR
+        } else {
+            Write-CaseLog -Context $context -Message 'AD client evidence collected.' -Level OK
+        }
+    } catch {
+        Write-CaseLog -Context $context -Message $_.Exception.Message -Level ERROR
+    }
+}
+
 function Invoke-GuidedRepairMenu {
     do {
         Clear-Host
@@ -137,6 +152,7 @@ function Show-MainMenu {
         Write-Host '5. Run complete diagnostic case'
         Write-Host '6. Guided repair'
         Write-Host '7. Generate case report'
+        Write-Host '8. Active Directory client diagnostics'
         Write-Host '0. Exit'
         $choice = Read-Host 'Choice'
 
@@ -145,8 +161,9 @@ function Show-MainMenu {
             '2' { Invoke-NetworkWorkflow; Read-Host 'Press Enter' }
             '3' { Invoke-UpdateWorkflow; Read-Host 'Press Enter' }
             '4' { Invoke-EventWorkflow; Read-Host 'Press Enter' }
-            '5' { Invoke-SystemWorkflow; Invoke-NetworkWorkflow; Invoke-UpdateWorkflow; Invoke-EventWorkflow; Read-Host 'Press Enter' }
+            '5' { Invoke-SystemWorkflow; Invoke-NetworkWorkflow; Invoke-UpdateWorkflow; Invoke-EventWorkflow; Invoke-ADClientWorkflow; Read-Host 'Press Enter' }
             '6' { Invoke-GuidedRepairMenu }
+            '8' { Invoke-ADClientWorkflow; Read-Host 'Press Enter' }
             '7' {
                 $report = New-CaseReport -Context $context
                 Write-CaseLog -Context $context -Message "Report created: $report" -Level OK
@@ -159,7 +176,7 @@ function Show-MainMenu {
 switch ($Mode) {
     'Interactive' { Show-MainMenu }
     'Diagnostic' {
-        if ($RunAll) { Invoke-SystemWorkflow; Invoke-NetworkWorkflow; Invoke-UpdateWorkflow; Invoke-EventWorkflow }
+        if ($RunAll) { Invoke-SystemWorkflow; Invoke-NetworkWorkflow; Invoke-UpdateWorkflow; Invoke-EventWorkflow; Invoke-ADClientWorkflow }
         else { Invoke-SystemWorkflow }
     }
     'GuidedRepair' { Invoke-GuidedRepairMenu }
